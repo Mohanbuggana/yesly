@@ -41,7 +41,7 @@ Only two variables are required. See [`.env.example`](.env.example) for the full
 
 | Variable | Required | What it does |
 |---|---|---|
-| `DATABASE_URL` | yes | Postgres URL. Set automatically by the Neon integration on Vercel. |
+| `DATABASE_URL` | yes | Postgres URL. Vercel builds also accept `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING`, `POSTGRES_URL`, or `POSTGRES_PRISMA_URL`. Make sure the variable is available to the environment you are deploying. |
 | `ADMIN_PASSWORD` | yes | Password for `/admin` (8+ chars). Changing it signs everyone out. |
 | `SITE_NAME` | | Business name in the card footer. |
 | `INSTAGRAM_URL`, `FACEBOOK_URL`, `WEBSITE_URL` | | Footer links. |
