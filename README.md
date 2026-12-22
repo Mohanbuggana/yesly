@@ -6,6 +6,8 @@ It does RSVP only. There is no card designer.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvamshisonnathi%2Fyesly&project-name=yesly&repository-name=yesly&env=ADMIN_PASSWORD&envDescription=Password%20for%20the%20admin%20panel%20at%20%2Fadmin%20%288%2B%20characters%29&envLink=https%3A%2F%2Fgithub.com%2Fvamshisonnathi%2Fyesly%23configuration&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
+<sub>Tip: <b>Cmd-click</b> (Mac) or <b>Ctrl-click</b> (Windows/Linux) the button to open Vercel in a new tab and keep this page open.</sub>
+
 ## Deploy in 3 clicks (free)
 
 1. Click **Deploy with Vercel** above and sign in with GitHub. Vercel copies this repo into your account.
