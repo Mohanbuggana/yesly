@@ -1,0 +1,38 @@
+# Self-host: ADMIN_PASSWORD=your-password docker compose up -d   →  http://localhost:3000/admin
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yesly
+      POSTGRES_PASSWORD: yesly
+      POSTGRES_DB: yesly
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yesly"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://yesly:yesly@db:5432/yesly
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD, e.g. ADMIN_PASSWORD=secret123 docker compose up -d}
+      SITE_NAME: ${SITE_NAME:-Yesly}
+      APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
+      INSTAGRAM_URL: ${INSTAGRAM_URL:-}
+      FACEBOOK_URL: ${FACEBOOK_URL:-}
+      WEBSITE_URL: ${WEBSITE_URL:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_TEMPLATE: ${WHATSAPP_TEMPLATE:-}
+
+volumes:
+  pgdata:

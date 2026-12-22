@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Invitation {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug         String           @unique @db.VarChar(16)
+  hostName     String?          @map("host_name") @db.VarChar(255)
+  hostPhone    String?          @map("host_phone") @db.VarChar(32)
+  title        String           @db.VarChar(255)
+  eventDate    DateTime         @map("event_date") @db.Date
+  eventTime    String?          @map("event_time") @db.VarChar(32)
+  venue        String?          @db.VarChar(255)
+  address      String?
+  message      String?
+  theme        String           @default("marigold") @db.VarChar(32)
+  imageData    Bytes?           @map("image_data")
+  imageMime    String?          @map("image_mime") @db.VarChar(64)
+  imageName    String?          @map("image_name") @db.VarChar(255)
+  allowMaybe   Boolean          @default(true) @map("allow_maybe")
+  askHeadcount Boolean          @default(true) @map("ask_headcount")
+  rsvpDeadline DateTime?        @map("rsvp_deadline") @db.Date
+  status       String           @default("live") @db.VarChar(20)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  rsvps        InvitationRsvp[]
+
+  @@index([eventDate])
+  @@map("invitations")
+}
+
+model InvitationRsvp {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitationId String     @map("invitation_id") @db.Uuid
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guestName    String     @map("guest_name") @db.VarChar(255)
+  guestPhone   String?    @map("guest_phone") @db.VarChar(32)
+  response     String     @db.VarChar(10)
+  headcount    Int        @default(1)
+  note         String?
+  editToken    String     @default(dbgenerated("gen_random_uuid()")) @map("edit_token") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([invitationId])
+  @@index([editToken])
+  @@map("invitation_rsvps")
+}
+
+/// Fixed-window counter for the public write rate limit. Lives in Postgres so
+/// every serverless instance shares it; no Redis needed for a one-click deploy.
+model RateHit {
+  key    String   @db.VarChar(128)
+  bucket DateTime @db.Timestamptz
+  count  Int      @default(0)
+
+  @@id([key, bucket])
+  @@index([bucket])
+  @@map("rate_hits")
+}
