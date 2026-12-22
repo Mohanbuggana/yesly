@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Sparkles, Trash2 } from "lucide-react";
 import { InviteCard, type CardInvite } from "@/components/invite/invite-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -294,29 +294,37 @@ export function InviteForm({
           />
         </Field>
 
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-3">
           <legend className="text-sm font-medium">Theme</legend>
-          <div className="flex flex-wrap gap-2">
-            {THEMES.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => set("theme", t)}
-                aria-pressed={v.theme === t}
-                className={cn(
-                  "flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition",
-                  v.theme === t ? "border-foreground ring-2 ring-foreground/20" : "hover:bg-muted",
-                )}
-              >
-                <span
-                  className="size-5 rounded-full border border-black/10"
-                  style={{ background: PALETTES[t].swatch }}
-                  aria-hidden
-                />
-                {PALETTES[t].label}
-              </button>
-            ))}
-          </div>
+          {THEME_GROUPS.map((g) => (
+            <div key={g.label} className="space-y-2">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                {g.festive && <Sparkles className="size-3.5" aria-hidden />}
+                {g.label}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {g.themes.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => set("theme", t)}
+                    aria-pressed={v.theme === t}
+                    className={cn(
+                      "flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition",
+                      v.theme === t ? "border-foreground ring-2 ring-foreground/20" : "hover:bg-muted",
+                    )}
+                  >
+                    <span
+                      className="size-5 rounded-full border border-black/10"
+                      style={{ background: PALETTES[t].swatch }}
+                      aria-hidden
+                    />
+                    {PALETTES[t].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </fieldset>
 
         <div className="space-y-2">
@@ -384,6 +392,11 @@ export function InviteForm({
     </div>
   );
 }
+
+const THEME_GROUPS = [
+  { label: "Colors", festive: false, themes: THEMES.filter((t) => !PALETTES[t].effect) },
+  { label: "Festive (animated)", festive: true, themes: THEMES.filter((t) => PALETTES[t].effect) },
+];
 
 function Field({
   label,

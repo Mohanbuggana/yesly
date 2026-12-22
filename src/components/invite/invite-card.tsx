@@ -9,6 +9,7 @@ import type { SiteInfo } from "@/lib/site";
 import { PALETTES, type Palette } from "@/lib/themes";
 import { Countdown } from "@/components/invite/countdown";
 import { RsvpForm } from "@/components/invite/rsvp-form";
+import { ThemeEffects } from "@/components/invite/theme-effects";
 
 export type CardInvite = Omit<PublicInvite, "counts" | "slug"> & {
   slug: string | null;
@@ -44,6 +45,7 @@ export function InviteCard({
   return (
     <div
       style={{
+        position: "relative",
         background: p.page,
         minHeight: preview ? undefined : "100dvh",
         padding: preview ? 0 : "24px 14px 40px",
@@ -181,6 +183,7 @@ export function InviteCard({
 
         <Footer site={site} palette={p} />
       </motion.article>
+      {p.effect && <ThemeEffects effect={p.effect} fixed={!preview} />}
     </div>
   );
 }
