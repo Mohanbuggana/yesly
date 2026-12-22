@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { SESSION_COOKIE, passwordMatches, verifySession } from "@/lib/auth";
 import { ApiError } from "@/lib/invites";
+import { authLocked, clientIp, recordAuthFailure } from "@/lib/rate-limit";
 import { UuidSchema } from "@/lib/validation";
 
 export function json(data: unknown, status = 200, headers?: HeadersInit) {
@@ -33,7 +34,13 @@ export async function requireAdmin(req: NextRequest): Promise<void> {
   const cookie = req.cookies.get(SESSION_COOKIE)?.value;
   if (await verifySession(cookie)) return;
   const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ") && passwordMatches(auth.slice(7))) return;
+  if (auth?.startsWith("Bearer ")) {
+    // Only wrong passwords count against the budget; the right one is never throttled.
+    const ip = clientIp(req.headers);
+    if (await authLocked(ip)) throw new ApiError(429, "Too many failed attempts. Wait a few minutes.");
+    if (passwordMatches(auth.slice(7))) return;
+    await recordAuthFailure(ip);
+  }
   throw new ApiError(401, "Not signed in");
 }
 

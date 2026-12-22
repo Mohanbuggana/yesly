@@ -1,0 +1,3 @@
+# Every file needs an approval from a code owner (the ruleset enforces this).
+# Add trusted reviewers on the same line, e.g.:  * @vamshisonnathi @friend
+* @vamshisonnathi

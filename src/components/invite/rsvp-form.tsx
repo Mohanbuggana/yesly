@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Minus, Plus } from "lucide-react";
@@ -50,6 +50,8 @@ export function RsvpForm({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Generated once per first reply so a retry of the same request updates its own row.
+  const pendingToken = useRef<string | null>(null);
 
   // Restore a previous reply from this phone (token per slug in localStorage).
   useEffect(() => {
@@ -90,7 +92,12 @@ export function RsvpForm({
     if (!name.trim()) return setError("Please tell us your name");
     setBusy(true);
     setError(null);
+    const isEdit = editing && !!saved;
+    if (!isEdit && !pendingToken.current && typeof crypto.randomUUID === "function") {
+      pendingToken.current = crypto.randomUUID();
+    }
     const body = JSON.stringify({
+      ...(isEdit ? {} : { editToken: pendingToken.current }),
       guestName: name,
       guestPhone: phone || null,
       response,
@@ -98,6 +105,9 @@ export function RsvpForm({
       note: note || null,
     });
     try {
+      // Remember the token before sending: if the response is lost, the next
+      // visit restores the reply it belongs to.
+      if (!isEdit && pendingToken.current) window.localStorage.setItem(storageKey(slug), pendingToken.current);
       const url = editing && saved ? `/api/invites/${slug}/rsvp/${saved.editToken}` : `/api/invites/${slug}/rsvp`;
       const res = await fetch(url, {
         method: editing && saved ? "PUT" : "POST",
@@ -106,6 +116,7 @@ export function RsvpForm({
       });
       const data = (await res.json().catch(() => ({}))) as Partial<PublicRsvp> & { error?: string };
       if (!res.ok) {
+        if (!isEdit) window.localStorage.removeItem(storageKey(slug));
         setError(data.error ?? "Could not send your reply. Please try again.");
         return;
       }

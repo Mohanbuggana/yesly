@@ -41,6 +41,8 @@ const EnvSchema = z.object({
     }, "APP_TIMEZONE must be an IANA zone like America/Chicago"),
   DEFAULT_COUNTRY_CODE: z.string().regex(/^\d{1,3}$/).default("1"),
   CRON_SECRET: optionalString,
+  /** Reverse proxies in front of the app (self-hosting). Used to pick the client IP from x-forwarded-for. */
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

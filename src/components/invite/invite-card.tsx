@@ -7,6 +7,7 @@ import { formatLongDate, parseIsoDate } from "@/lib/dates";
 import type { PublicInvite } from "@/lib/invites";
 import type { SiteInfo } from "@/lib/site";
 import { PALETTES, type Palette } from "@/lib/themes";
+import { AddToCalendar } from "@/components/invite/add-to-calendar";
 import { Countdown } from "@/components/invite/countdown";
 import { RsvpForm } from "@/components/invite/rsvp-form";
 import { ThemeEffects } from "@/components/invite/theme-effects";
@@ -154,6 +155,7 @@ export function InviteCard({
           </div>
 
           {!preview && <Countdown eventDate={invite.eventDate} eventTime={invite.eventTime} palette={p} />}
+          {!preview && invite.slug && <AddToCalendar invite={invite} slug={invite.slug} palette={p} />}
 
           {invite.message && (
             <p style={{ margin: "20px 0 0", fontSize: 16, lineHeight: 1.6, whiteSpace: "pre-wrap", color: p.ink }}>

@@ -207,9 +207,12 @@ function isUniqueViolation(err: unknown): boolean {
 export type RecordResult = { rsvp: PublicRsvp; created: boolean; replyNumber: number; invite: InviteRow };
 
 /**
- * Upsert on (invitation, lower(name), phone) — the same person tapping twice
- * updates their reply and keeps their edit_token. The unique expression index
- * settles the same-millisecond race inside Postgres.
+ * Insert keyed on (invitation, lower(name), phone). If that guest already
+ * replied, the row is only updated when the caller presents the row's own
+ * edit token (a retry of the same request). Otherwise 409: returning the
+ * existing token to whoever typed the same name would let them read and
+ * overwrite that guest's reply. The unique expression index settles the
+ * same-millisecond race inside Postgres.
  */
 export async function recordRsvp(
   prisma: PrismaClient,
@@ -234,16 +237,21 @@ export async function recordRsvp(
       inserted: boolean;
     }[]
   >`
-    INSERT INTO invitation_rsvps (invitation_id, guest_name, guest_phone, response, headcount, note)
-    VALUES (${inv.id}::uuid, ${input.guestName}, ${phone}, ${input.response}, ${headcount}, ${note})
+    INSERT INTO invitation_rsvps (invitation_id, guest_name, guest_phone, response, headcount, note, edit_token)
+    VALUES (${inv.id}::uuid, ${input.guestName}, ${phone}, ${input.response}, ${headcount}, ${note},
+            coalesce(${input.editToken ?? null}::uuid, gen_random_uuid()))
     ON CONFLICT (invitation_id, lower(guest_name), coalesce(guest_phone, ''))
     DO UPDATE SET guest_name = EXCLUDED.guest_name,
                   response   = EXCLUDED.response,
                   headcount  = EXCLUDED.headcount,
                   note       = EXCLUDED.note,
                   updated_at = now()
+    WHERE invitation_rsvps.edit_token = EXCLUDED.edit_token
     RETURNING edit_token::text, guest_name, guest_phone, response, headcount, note, (xmax = 0) AS inserted`;
-  const r = rows[0]!;
+  const r = rows[0];
+  if (!r) {
+    throw new ApiError(409, "A reply under that name already exists. Open your original reply link to change it, or ask the host.");
+  }
   const replyNumber = r.inserted ? await prisma.invitationRsvp.count({ where: { invitationId: inv.id } }) : 0;
   return {
     created: r.inserted,
@@ -404,6 +412,15 @@ export async function updateInvite(prisma: PrismaClient, id: string, input: Upda
   }
   if ("rsvpDeadline" in input && input.rsvpDeadline !== undefined) {
     data.rsvpDeadline = input.rsvpDeadline ? isoToDbDate(input.rsvpDeadline) : null;
+  }
+  if (data.eventDate !== undefined || data.rsvpDeadline instanceof Date) {
+    const cur = await prisma.invitation.findUnique({ where: { id }, select: { eventDate: true, rsvpDeadline: true } });
+    if (!cur) throw new ApiError(404, "Invitation not found");
+    const eventDate = (data.eventDate as Date | undefined) ?? cur.eventDate;
+    const deadline = "rsvpDeadline" in data ? (data.rsvpDeadline as Date | null) : cur.rsvpDeadline;
+    if (deadline && deadline > eventDate) {
+      throw new ApiError(422, "rsvpDeadline: Reply-by date must be on or before the event date");
+    }
   }
   try {
     await prisma.invitation.update({ where: { id }, data });

@@ -146,10 +146,10 @@ describe("replies", () => {
     expect((await res.json()).headcount).toBe(0);
   });
 
-  it("the same guest replying twice updates and keeps the same edit_token", async () => {
+  it("the same guest replying twice with their token updates and keeps the same edit_token", async () => {
     const { slug, id } = await createInvite();
     const first = await (await reply(slug, { guestName: "Priya Patel", guestPhone: "+1 (469) 555-0101", response: "maybe" })).json();
-    const again = await reply(slug, { guestName: "  priya   patel ", guestPhone: "4695550101", response: "yes", headcount: 4 });
+    const again = await reply(slug, { guestName: "  priya   patel ", guestPhone: "4695550101", response: "yes", headcount: 4, editToken: first.editToken });
     expect(again.status).toBe(200);
     const second = await again.json();
     expect(second.editToken).toBe(first.editToken);
@@ -158,16 +158,27 @@ describe("replies", () => {
     expect(d.invite.counts).toMatchObject({ yes: 1, maybe: 0, attending: 4 });
   });
 
-  it("two simultaneous taps collapse to one row", async () => {
+  it("a reply under an existing guest's name without their token is refused and leaks nothing", async () => {
+    const { slug, id } = await createInvite();
+    const mine = await (await reply(slug, { guestName: "Priya", response: "yes", headcount: 3 })).json();
+    const thief = await reply(slug, { guestName: "priya", response: "no" });
+    expect(thief.status).toBe(409);
+    expect(JSON.stringify(await thief.json())).not.toContain(mine.editToken);
+    const d = await adminDetail(id);
+    expect(d.rsvps).toHaveLength(1);
+    expect(d.rsvps[0]).toMatchObject({ response: "yes", headcount: 3 });
+  });
+  it("a client-chosen token makes a retry idempotent; two simultaneous taps collapse to one row", async () => {
     const { slug } = await createInvite();
-    const body = { guestName: "Double Tap", guestPhone: "4695550111", response: "yes", headcount: 2 };
+    const editToken = "7d1c6f0e-5b0a-4c1e-9a53-0d6f2f4b8a11";
+    const body = { guestName: "Double Tap", guestPhone: "4695550111", response: "yes", headcount: 2, editToken };
     const results = await Promise.all(Array.from({ length: 8 }, () => reply(slug, body)));
     expect(results.every((r) => r.status === 200 || r.status === 201)).toBe(true);
+    expect(results.filter((r) => r.status === 201)).toHaveLength(1);
     const tokens = new Set(await Promise.all(results.map(async (r) => (await r.json()).editToken)));
-    expect(tokens.size).toBe(1);
+    expect([...tokens]).toEqual([editToken]);
     expect(await db().invitationRsvp.count()).toBe(1);
   });
-
   it("a guest can edit by token; a bad token 404s", async () => {
     const { slug, id } = await createInvite();
     const { editToken } = await (await reply(slug, { guestName: "Priya", response: "yes", headcount: 2 })).json();
