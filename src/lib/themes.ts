@@ -5,7 +5,16 @@ import type { Theme } from "@/lib/constants";
  * bleed into the card. Every text/background pair is checked ≥ 4.5:1 in
  * tests/themes.test.ts — `muted` included, which is where it failed before.
  */
-export type Effect = "snow" | "fireworks" | "confetti" | "balloons" | "petals" | "bats";
+export type Effect =
+  | "snow"
+  | "fireworks"
+  | "confetti"
+  | "balloons"
+  | "petals"
+  | "bats"
+  | "colors"
+  | "flowers"
+  | "diyas";
 
 export type Palette = {
   label: string;
@@ -196,5 +205,49 @@ export const PALETTES: Record<Theme, Palette> = {
     chipInk: "#f8eee4",
     border: "#3f3028",
     swatch: "#ff7a00",
+  },  holi: {
+    label: "Holi",
+    effect: "colors",
+    page: "#fffdf5",
+    card: "#ffffff",
+    ink: "#1f2937",
+    muted: "#4b5563",
+    accent: "#be185d",
+    button: "#047857",
+    buttonInk: "#ffffff",
+    chip: "#fef3c7",
+    chipInk: "#1f2937",
+    border: "#fde68a",
+    swatch: "conic-gradient(#ec4899, #facc15, #22c55e, #3b82f6, #a855f7, #ec4899)",
+  },
+  pooja: {
+    label: "Pooja",
+    effect: "flowers",
+    page: "#4a0d17",
+    card: "#5c1220",
+    ink: "#fff3dc",
+    muted: "#f0cfc0",
+    accent: "#ffc94d",
+    button: "#ffb020",
+    buttonInk: "#2b0a00",
+    chip: "#741a2b",
+    chipInk: "#fff3dc",
+    border: "#7d2535",
+    swatch: "#e8590c",
+  },
+  aarti: {
+    label: "Aarti",
+    effect: "diyas",
+    page: "#1f1208",
+    card: "#2a1a0d",
+    ink: "#fff4e2",
+    muted: "#e0c9a8",
+    accent: "#ffc857",
+    button: "#f4a51c",
+    buttonInk: "#2a1500",
+    chip: "#3a2614",
+    chipInk: "#fff4e2",
+    border: "#4a3220",
+    swatch: "#facc15",
   },
 };

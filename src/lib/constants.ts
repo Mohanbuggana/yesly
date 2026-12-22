@@ -17,6 +17,9 @@ export const THEMES = [
   "birthday",
   "wedding",
   "halloween",
+  "holi",
+  "pooja",
+  "aarti",
 ] as const;
 export const STATUSES = ["draft", "live", "closed"] as const;
 export const RESPONSES = ["yes", "no", "maybe"] as const;
