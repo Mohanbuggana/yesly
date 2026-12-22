@@ -4,7 +4,23 @@ export const NOTIFY_FIRST_N = 10;
 export const RATE_WINDOW_SECONDS = 600;
 export const RATE_MAX_WRITES = 40;
 
-export const THEMES = ["marigold", "rose", "indigo", "emerald", "midnight", "cream"] as const;
+export const THEMES = [
+  "marigold",
+  "rose",
+  "indigo",
+  "emerald",
+  "midnight",
+  "cream",
+  "christmas",
+  "diwali",
+  "holiday",
+  "birthday",
+  "wedding",
+  "halloween",
+  "holi",
+  "pooja",
+  "aarti",
+] as const;
 export const STATUSES = ["draft", "live", "closed"] as const;
 export const RESPONSES = ["yes", "no", "maybe"] as const;
 export const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;

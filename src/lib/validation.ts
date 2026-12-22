@@ -14,6 +14,12 @@ const text = (max: number) =>
       return t.length ? t : null;
     });
 
+/** Optional phone: 7-15 digits, with the usual + ( ) - . and space separators. */
+const hostPhone = text(32).refine(
+  (v) => v === null || (/^[+()\-.\s\d]+$/.test(v) && v.replace(/\D/g, "").length >= 7 && v.replace(/\D/g, "").length <= 15),
+  "Enter a valid phone number",
+);
+
 const formBool = z.union([z.boolean(), z.enum(["true", "false", "on", "off", "1", "0"])]).transform((v) => {
   if (typeof v === "boolean") return v;
   return v === "true" || v === "on" || v === "1";
@@ -22,7 +28,7 @@ const formBool = z.union([z.boolean(), z.enum(["true", "false", "on", "off", "1"
 export const CreateInviteSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(255),
   hostName: text(255).optional(),
-  hostPhone: text(32).optional(),
+  hostPhone: hostPhone.optional(),
   eventDate: isoDate,
   eventTime: text(32).optional(),
   venue: text(255).optional(),
@@ -36,6 +42,9 @@ export const CreateInviteSchema = z.object({
     .optional()
     .transform((v) => (v ? v : null)),
   status: z.enum(STATUSES).default("live"),
+}).refine((v) => !v.rsvpDeadline || v.rsvpDeadline <= v.eventDate, {
+  path: ["rsvpDeadline"],
+  message: "Reply-by date must be on or before the event date",
 });
 export type CreateInviteInput = z.infer<typeof CreateInviteSchema>;
 
@@ -48,7 +57,7 @@ export const UpdateInviteSchema = z
   .object({
     title: z.string().trim().min(1).max(255).nullish(),
     hostName: text(255).nullish(),
-    hostPhone: text(32).nullish(),
+    hostPhone: hostPhone.nullish(),
     eventDate: isoDate.nullish(),
     eventTime: text(32).nullish(),
     venue: text(255).nullish(),
@@ -69,6 +78,12 @@ export const RsvpSchema = z.object({
     .transform((s) => s.trim().replace(/\s+/g, " "))
     .pipe(z.string().min(1, "Please tell us your name").max(255)),
   guestPhone: z.string().max(32).nullish(),
+  /**
+   * First reply only: a token the browser generated. It lets a retry of the
+   * same request (double tap, lost response) update its own row. Without a
+   * matching token, a reply that collides with an existing guest is refused.
+   */
+  editToken: z.uuid().nullish(),
   response: z.enum(RESPONSES),
   headcount: z.number().int().min(0).max(MAX_HEADCOUNT, `At most ${MAX_HEADCOUNT}`).nullish(),
   note: text(1000).nullish(),

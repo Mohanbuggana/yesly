@@ -1,6 +1,12 @@
 import { env, whatsappEnabled } from "@/lib/env";
 import { toWhatsAppNumber } from "@/lib/phone";
 
+/** Template params may not contain newlines, tabs or 4+ spaces in a row, and may not be empty. */
+export function cleanTemplateParam(t: string): string {
+  const v = t.replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim().slice(0, 1000);
+  return v || "-";
+}
+
 /**
  * WhatsApp Cloud API: POST https://graph.facebook.com/{version}/{phone-number-id}/messages
  * Free-form text only reaches a user inside the 24h customer-service window,
@@ -25,7 +31,7 @@ export async function sendWhatsApp(toRaw: string | null, text: string, templateP
             name: e.WHATSAPP_TEMPLATE,
             language: { code: e.WHATSAPP_TEMPLATE_LANG },
             components: [
-              { type: "body", parameters: templateParams.map((t) => ({ type: "text", text: t.slice(0, 1000) })) },
+              { type: "body", parameters: templateParams.map((t) => ({ type: "text", text: cleanTemplateParam(t) })) },
             ],
           },
         }
