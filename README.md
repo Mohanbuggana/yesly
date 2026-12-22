@@ -16,6 +16,8 @@ It does RSVP only. There is no card designer.
 
 The build creates the tables on its own (`prisma migrate deploy`). When it finishes, open `https://<your-project>.vercel.app/admin`, sign in, and make your first invitation.
 
+> **Vercel asks "Import Git Repository" after you sign in?** That's Vercel's sign-in flow forgetting where you came from, usually the first time you create an account. Come back to this page and click **Deploy with Vercel** again. Now that you're signed in, it goes straight to the yesly setup.
+
 > Forking? Replace `vamshisonnathi/yesly` in the button link above with your own repo.
 
 ### Or self-host with Docker (one command)
